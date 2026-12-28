@@ -87,7 +87,7 @@ Module Hash
 
     Public Sub IniRandomTable()
         Dim c As Integer
-        Dim pc As Integer
+        'Dim pc As Integer
         Dim sq As Integer
         For c = 0 To Color_NB - 1
             For sq = 0 To Square_NB - 1
@@ -98,17 +98,17 @@ Module Hash
 
     Public Function HashFunc(ByVal BTree As BoardTree) As Rand
         Dim c As Integer
-        Dim pc As Integer
+        'Dim pc As Integer
         Dim sq As Integer
         Dim key As Key
         Dim bb As BitBoard
 
         key = 0
         For c = 0 To Color_NB - 1
-            bb = BTree.BB_Stone(c)
+            bb = BTree.BB_Stone(c).DeepCopy()
             While bb.BBTest() > 0
-                'sq = Square(bb)
-                'bb = bb Xor ABB_Mask(sq)
+                sq = bb.Square()
+                bb = bb.BBXor(Tbl.ABB_Mask(sq))
                 key = key Xor StoneRand(c, sq)
             End While
         Next c

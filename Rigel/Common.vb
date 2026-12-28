@@ -388,6 +388,92 @@ Module Common
             RootMoves = New List(Of Integer)
             RootColor = Black
         End Sub
+
+        Public Function DeepCopy() As BoardTree
+            Dim bt As BoardTree = New BoardTree()
+            With bt
+                .Init()
+                .Board = New Integer(Square_NB - 1) {}
+                For i As Integer = 0 To Square_NB - 1
+                    .Board(i) = Board(i)
+                Next i
+                .BB_Stone = New BitBoard(Color_NB - 1) {}
+                For i As Integer = 0 To Color_NB - 1
+                    .BB_Stone(i) = BB_Stone(i).DeepCopy()
+                Next i
+                .BB_Occupied = BB_Occupied.DeepCopy()
+                .BB_Empty = BB_Empty.DeepCopy()
+                .CurrentMoves = New List(Of Integer)
+                For Each cm In CurrentMoves
+                    .CurrentMoves.Add(cm)
+                Next
+                .NextSeqNum = {NextSeqNum(0), NextSeqNum(1)}
+                .SeqNumberTable = New Integer(Color_NB - 1, Square_NB - 1) {}
+                For i As Integer = 0 To Color_NB - 1
+                    For j As Integer = 0 To Square_NB - 1
+                        .SeqNumberTable(i, j) = SeqNumberTable(i, j)
+                    Next j
+                Next i
+                .Seq_BB = New BitBoard(Color_NB - 1, Seq_Max - 1) {}
+                .Dame_BB = New BitBoard(Color_NB - 1, Seq_Max - 1) {}
+                For i As Integer = 0 To Color_NB - 1
+                    For j As Integer = 0 To Seq_Max - 1
+                        .Seq_BB(i, j) = Seq_BB(i, j).DeepCopy()
+                        .Dame_BB(i, j) = Dame_BB(i, j).DeepCopy()
+                    Next j
+                Next i
+                .Agehama = New Integer(Color_NB - 1) {Agehama(0), Agehama(1)}
+                .Hash_Key = Hash_Key
+                .Hash_Array = New List(Of Key)
+                For Each h In Hash_Array
+                    .Hash_Array.Add(h)
+                Next
+                .SavedAgehama = New Integer(Color_NB - 1, Ply_Max - 1) {}
+                .ConnectFlag = New Boolean(Ply_Max - 1) {}
+                .SavedSeqNum = New Integer(Ply_Max - 1, 2) {}
+                .SavedSeqBB = New BitBoard(Ply_Max - 1, 2) {}
+                .SavedDameBB = New BitBoard(Ply_Max - 1, 2) {}
+                .SavedBaseSeqBB = New BitBoard(Ply_Max - 1) {}
+                .SavedBaseDameBB = New BitBoard(Ply_Max - 1) {}
+                .SavedBaseSeqNum = New Integer(Ply_Max - 1) {}
+                .SavedOppSeqDameBB = New BitBoard(Ply_Max - 1, 3) {}
+                .SavedMadeDameBB = New BitBoard(Ply_Max - 1, 3) {}
+                .RemovedSeqBB = New BitBoard(Ply_Max - 1, 3) {}
+                .SavedOppSeqNum = New Integer(Ply_Max - 1, 3) {}
+                .RemovedSeqNum = New Integer(Ply_Max - 1, 3) {}
+                .ToriFlag = New Boolean(Ply_Max - 1) {}
+                .KouArray = New Integer(Ply_Max - 1) {}
+                For i As Integer = 0 To Ply_Max - 1
+                    .SavedBaseSeqBB(i) = SavedBaseSeqBB(i).DeepCopy()
+                    .SavedBaseDameBB(i) = SavedBaseDameBB(i).DeepCopy()
+                    'SavedBaseSeqNum(i) = New Integer
+                    .SavedBaseSeqNum(i) = SavedBaseSeqNum(i)
+                    .KouArray(i) = KouArray(i)
+                    'ToriFlag(i) = New Boolean
+                    For j As Integer = 0 To 3
+                        If j <> 3 Then
+                            .SavedSeqBB(i, j) = SavedSeqBB(i, j).DeepCopy()
+                            .SavedDameBB(i, j) = SavedDameBB(i, j).DeepCopy()
+                            .SavedSeqNum(i, j) = Seq_Max
+                        End If
+                        .SavedOppSeqDameBB(i, j) = SavedOppSeqDameBB(i, j).DeepCopy()
+                        .SavedOppSeqNum(i, j) = Seq_Max
+                        .SavedMadeDameBB(i, j) = SavedMadeDameBB(i, j).DeepCopy()
+                        .RemovedSeqBB(i, j) = RemovedSeqBB(i, j).DeepCopy()
+                    Next j
+                Next i
+                .KouSq = KouSq
+                .CurrentHash = CurrentHash
+                .Ply = Ply
+                .RootMoves = New List(Of Integer)
+                For Each rm In RootMoves
+                    .RootMoves.Add(rm)
+                Next
+                .RootColor = RootColor
+            End With
+            Return bt
+        End Function
+
         Public Sub DoMove(ByVal sq As Integer, ByVal color As Integer, ByVal temp_ply As Integer) 'plyは不要かも？
             Dim v0 = New List(Of Integer)
             Dim v1 = New List(Of Integer)
@@ -480,7 +566,7 @@ Module Common
                         'Seq_BB(color, BaseNumber).p(j) = Seq_BB(color, BaseNumber).p(j) Or Seq_BB(color, v0(i)).p(j)
                         'Dame_BB(color, BaseNumber).p(j) = Dame_BB(color, BaseNumber).p(j) Or Dame_BB(color, v0(i)).p(j)
                         'Next j
-                        Dim bb = Seq_BB(color, v0(i))
+                        Dim bb = Seq_BB(color, v0(i)).DeepCopy()
                         While bb.BBTest() > 0
                             Dim pos = bb.Square()
                             bb.p(Index_BB(pos)) = bb.p(Index_BB(pos)) Xor Tbl.ABB_Mask(pos).p(Index_BB(pos))
@@ -558,9 +644,9 @@ Module Common
                             Board(pos) = Value_Empty
                             Hash_Key = Hash_Key Xor StoneRand(color Xor 1, pos)
                         End While
-                        SavedMadeDameBB(temp_ply, m + 1) = Seq_BB(color Xor 1, a).DeepCopy()
+                        SavedMadeDameBB(temp_ply, m) = Seq_BB(color Xor 1, a).DeepCopy()
                         ' 自分の駄目を作る
-                        bb = SavedMadeDameBB(temp_ply, m + 1).DeepCopy()
+                        bb = SavedMadeDameBB(temp_ply, m).DeepCopy()
                         While bb.BBTest() > 0
                             Dim pos = bb.Square()
                             bb = bb.BBXor(Tbl.ABB_Mask(pos))
@@ -582,7 +668,7 @@ Module Common
                         End While
                         ' 取った連番号と位置を保存する
                         RemovedSeqNum(temp_ply, tori_cnt) = a
-                        RemovedSeqBB(temp_ply, m + 1) = Seq_BB(color Xor 1, a).DeepCopy()
+                        RemovedSeqBB(temp_ply, m) = Seq_BB(color Xor 1, a).DeepCopy()
                         Seq_BB(color Xor 1, a).BBIni()
                         Dame_BB(color Xor 1, a).BBIni()
                         tori_cnt += 1
@@ -659,7 +745,7 @@ Module Common
                         Exit For
                     End If
                     Seq_BB(color, SavedSeqNum(temp_ply, i)) = SavedSeqBB(temp_ply, i).DeepCopy()
-                    Dim bb As BitBoard = Seq_BB(color, SavedSeqNum(temp_ply, i))
+                    Dim bb As BitBoard = Seq_BB(color, SavedSeqNum(temp_ply, i)).DeepCopy()
                     While bb.BBTest() > 0
                         Dim pos = bb.Square()
                         bb = bb.BBXor(Tbl.ABB_Mask(pos))
@@ -685,7 +771,7 @@ Module Common
                         Exit For
                     End If
                     Seq_BB(color Xor 1, RemovedSeqNum(temp_ply, i)) = RemovedSeqBB(temp_ply, i).DeepCopy()
-                    Dim bb = RemovedSeqBB(temp_ply, i)
+                    Dim bb = RemovedSeqBB(temp_ply, i).DeepCopy()
                     BB_Empty = BB_Empty.BBXor(bb)
                     BB_Stone(color Xor 1) = BB_Stone(color Xor 1).BBXor(bb)
                     BB_Occupied = BB_Occupied.BBXor(bb)
@@ -702,7 +788,7 @@ Module Common
                     If SavedMadeDameBB(temp_ply, i).BBTest() = 0 Then
                         Continue For
                     End If
-                    Dim bb = SavedMadeDameBB(temp_ply, i)
+                    Dim bb = SavedMadeDameBB(temp_ply, i).DeepCopy()
                     While bb.BBTest() > 0
                         Dim pos = bb.Square()
                         bb = bb.BBXor(Tbl.ABB_Mask(pos))
@@ -720,8 +806,34 @@ Module Common
                 Next i
             End If
         End Sub
+        Public Function BoardToString() As String
+            Dim i As Integer
+            Dim s As String = ""
+            For i = 0 To Square_NB - 1
+                s += Board(i).ToString()
+            Next i
+            Dim mc = CurrentMoves.Count()
+            Dim limit = 40 - mc
+            i = mc - 1
+            While i >= 0
+                s += "-" + CurrentMoves(i).ToString()
+                i -= 1
+            End While
+            For i = 0 To limit
+                s += "-None"
+            Next i
+            If RootColor = Black Then
+                s += "-b"
+            Else
+                s += "w"
+            End If
+            Return s
+        End Function
     End Structure
-    Public Structure Node
+    Public Structure TT2
+        Public value As Dictionary(Of Rand, Single)
+    End Structure
+    Public Class Node
         Public Color As Integer
         Public ParentIndex As Integer
         Public ThisIndex As Integer
@@ -755,5 +867,43 @@ Module Common
             Move = 0 '361の方がよいか？
             PolicyResult = 0.0F
         End Sub
-    End Structure
+    End Class
+    Public Class MCTSTree
+        Public BTree As BoardTree
+        Public NodeList As List(Of Node)
+        Public PlayOutCount As Integer
+        Public RootOutput As Single()
+        'Public PlayOutCount As Integer
+        Public ValueLambda As Single
+        Public nthr As Integer
+        Public TaskNumber As Integer
+        Public SearchTimeLimit As Integer
+        Public TimeBuffer As Integer
+        Public sw As Stopwatch
+        Public queue_from_main_thread_p As Queue(Of String)
+        Public queue_to_main_thread_p As Queue(Of String)
+        Public queue_from_main_thread_v As Queue(Of String)
+        Public queue_to_main_thread_v As Queue(Of String)
+        Public tt As TT2
+        Public is_abort As Boolean
+        Public is_finished As Boolean
+        Public Sub Init()
+            BTree.Init()
+            NodeList = New List(Of Node)
+            PlayOutCount = 0
+            RootOutput = New Single(Square_NB - 1) {}
+            ValueLambda = 0.5F 'temporary value
+            nthr = 30
+            TaskNumber = 0
+            SearchTimeLimit = 0
+            TimeBuffer = 500
+            queue_from_main_thread_p = New Queue(Of String)
+            queue_to_main_thread_p = New Queue(Of String)
+            queue_from_main_thread_v = New Queue(Of String)
+            queue_to_main_thread_v = New Queue(Of String)
+            tt = New TT2()
+            is_abort = False
+            is_finished = False
+        End Sub
+    End Class
 End Module

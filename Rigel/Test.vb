@@ -89,13 +89,13 @@ Module Test
         For i As Integer = 0 To Square_NB - 1
             squares(i) = Value_Empty
         Next i
-        Dim bb = bt.BB_Stone(0)
+        Dim bb = bt.BB_Stone(0).DeepCopy()
         While bb.BBTest() > 0
             Dim sq = bb.Square()
             squares(sq) = Black
             bb.BBXor(Tbl.ABB_Mask(sq))
         End While
-        bb = bt.BB_Stone(1)
+        bb = bt.BB_Stone(1).DeepCopy()
         While bb.BBTest() > 0
             Dim sq = bb.Square()
             squares(sq) = White
